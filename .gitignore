@@ -1,3 +1,6 @@
 venv/
 .env
 data/*
+tmp/*
+
+.DS_Store

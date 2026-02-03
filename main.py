@@ -1,42 +1,46 @@
 from google import genai
-from google.genai import types
-import wave
 import os
+from datetime import datetime
 from dotenv import load_dotenv
-from single_session import generate_single_session
-from multi_session import generate_multi_session
+from multi_session import generate_multi_session_from_json
+from generate_scripts import generate_script
 
 # .envファイルから環境変数を読み込む
 load_dotenv()
+client = genai.Client(api_key=os.getenv('GOOGLE_API_KEY'))
+is_debug = os.getenv('DEBUG')
 
-# Set up the wave file to save the output:
-def wave_file(filename, pcm, channels=1, rate=24000, sample_width=2):
-    with wave.open(filename, "wb") as wf:
-        wf.setnchannels(channels)
-        wf.setsampwidth(sample_width)
-        wf.setframerate(rate)
-        wf.writeframes(pcm)
+if is_debug:
+    # JSONデータの例
+    json_data = {
+        'script': 'Sarah: "Hi, Tom! How was your weekend?" Tom: "It was great, Sarah! I went hiking in the mountains." Sarah: "Oh, really? That sounds like fun. Was the weather good?" Tom: "Perfect! Sunny and not too hot. How about yours?" Sarah: "I just relaxed at home and read a book."', 
+        'speaker': ['Sarah', 'Tom'], 
+        'speaker_voice': ['Autonoe', 'Puck'], 
+        'questions': [
+            {
+                'question': 'What did Tom do last weekend?', 
+                'answer': 'He went hiking in the mountains.', 
+                'explanation': "Tom explicitly states, 'I went hiking in the mountains.'"
+            }, 
+            # {
+            #     'question': 'What was the weather like when Tom went hiking?', 
+            #     'answer': 'It was sunny and not too hot.', 
+            #     'explanation': "Tom describes the weather as 'Perfect! Sunny and not too hot.'"
+            # }, 
+            # {
+            #     'question': 'What did Sarah do last weekend?', 
+            #     'answer': 'She relaxed at home and read a book.', 
+            #     'explanation': "Sarah mentions, 'I just relaxed at home and read a book.'"
+            # }
+        ]
+    }
+else:
+    # 台本を自動生成
+    json_data = generate_script()
 
-# APIキーを.envファイルから取得
-api_key = os.getenv('GOOGLE_API_KEY')
-if not api_key:
-    raise ValueError("GOOGLE_API_KEY環境変数が設定されていません。")
+# タイムスタンプ付きのファイル名を生成
+timestamp = datetime.now().strftime('%Y%m%d%H%M%S')
+output_filename = f'output_{timestamp}.wav'
 
-client = genai.Client(api_key=api_key)
-
-# generate_single_session("Say angrily: おちんちんビローーん!びろろろろーーーーん!!!", client, wave_file)
-
-multi_session_prompt = """
-TTS the following conversation between Joe and Jane:
-         Joe: How's it going today Jane?
-         Jane: Not too bad, how about you?
-         Joe: I'm doing well, thanks.
-         Jane: That's good to hear.
-         Joe: What are you up to today?
-         Jane: I'm going to the store to get some groceries.
-         Joe: What are you going to get?
-         Jane: I'm going to get some vegetables and fruits.
-         Joe: That sounds good.
-"""
-
-generate_multi_session(multi_session_prompt, client, wave_file)
+# 音声ファイルを生成
+generate_multi_session_from_json(json_data, client, output_filename)
