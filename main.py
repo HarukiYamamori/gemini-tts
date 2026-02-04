@@ -8,7 +8,7 @@ from generate_scripts import generate_script
 # .envファイルから環境変数を読み込む
 load_dotenv()
 client = genai.Client(api_key=os.getenv('GOOGLE_API_KEY'))
-is_debug = os.getenv('DEBUG')
+is_debug = os.getenv('DEBUG', '').lower() in ('true', '1')
 
 if is_debug:
     # JSONデータの例
